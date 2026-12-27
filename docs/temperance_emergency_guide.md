@@ -19,6 +19,30 @@ Use the repository's example surfaces with the Qt extra installed.
    Never place a test call to emergency services.
 
 Custom surface sets need the same widget placement. Keep the guide independent of phone availability.
-For the next bench trial, use a simulated phone adapter with no call permission. Test unavailable,
-declined, timed out and dialer displayed separately. A displayed dialer provides no evidence
-of a call. Keep ordinary contact voice confirmation separate from this feature.
+
+## Offline phone rehearsal
+
+Run this separate window from the repository root with the Qt extra installed.
+
+    python -m velvet_interface.surfaces.pyqt.emergency_bench
+
+No device is required. The bottom row plays both sides of the exchange.
+Start rehearsal, then choose No phone, Decline or Preview dialer. The last
+option simulates a phone reporting that a dialer preview is visible. It opens
+no app. Try Cancel during a second run. On a third run, wait ten seconds
+without responding. Check for No response and No call placed. Closing the
+window clears the session. Never dial during rehearsal.
+
+### Adapter contract for future Android and iPhone tests
+
+The in-memory request has exactly three string fields. The schema is
+`velvet.emergency.rehearsal.request.v1`, the id is a fresh UUID in hex,
+and the action is `preview_only`. No phone number, location, contact,
+service choice or device identity is included.
+
+A reply uses schema `velvet.emergency.rehearsal.reply.v1`, echoes the id
+and supplies a result of `unavailable`, `declined` or `dialer_preview`.
+Only the first valid reply before the local monotonic deadline counts.
+There is no retry or background queue. Request IDs correlate messages only.
+This rehearsal has no network transport, pairing or authorization.
+Keep it separate from ordinary call confirmation and live emergency actions.
