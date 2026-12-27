@@ -149,6 +149,10 @@ def build_parser() -> argparse.ArgumentParser:
             )
         ),
     )
+    parser.add_argument("--emergency-location", action="store_true",
+                        help="enable local GPS reveal on owner and emergency caller guides")
+    parser.add_argument("--emergency-roads", type=Path,
+                        help="optional small local GeoJSON road extract for GPS reveal")
     parser.add_argument(
         "--body-snapshot",
         type=Path,
@@ -328,6 +332,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                 boot_snapshot=args.boot_snapshot,
                 conversation_socket=args.conversation_socket,
             )
+        if (widget_id == "temperance_emergency_guide" and args.emergency_location
+                and args.presentation_mode in ("owner", "emergency")):
+            from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
+
+            return QtEmergencyGuide(args.body_snapshot, args.emergency_roads)
         if widget_id == "gnss_status":
             return QtGnssStatusWidget(body_snapshot=args.body_snapshot)
         if widget_id == "vehicle_power_status":
