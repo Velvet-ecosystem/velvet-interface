@@ -39,6 +39,7 @@ def resolve_builtin_widget(
     """
 
     allowed = {
+        "temperance_emergency_guide",
         "climate_environment_status",
         "lighting_context_status",
         "forge_engineering_design",
@@ -49,6 +50,11 @@ def resolve_builtin_widget(
     }
     if widget_id not in allowed:
         return None
+
+    if widget_id == "temperance_emergency_guide":
+        from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
+
+        return QtEmergencyGuide()
 
     if widget_id == "velour_archive_search":
         from velvet_interface.surfaces.pyqt.archive_search_widget import (
