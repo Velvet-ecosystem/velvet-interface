@@ -26,6 +26,7 @@ class AudioPractice(SensorPractice):
         layout = self.widget(1).layout()
         layout.removeWidget(self.ok)
         row = QHBoxLayout()
+        self.reply_row = row
         for button in (self.ok, self.talk, self.assist):
             button.setMinimumHeight(48)
             row.addWidget(button)

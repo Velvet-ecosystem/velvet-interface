@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Explicit private-LAN draft transfer for the Founder owner surface."""
+"""Explicit private-LAN draft or rehearsal transfer for the Founder owner surface."""
 import ipaddress
 from pathlib import Path
 from threading import Thread
 
 
-def start_link(settings, app):
-    from velvet_communications.contact_offer import ContactOffer
+def start_link(settings, app, *, practice=False):
     from velvet_communications.pairing_host import PairingBench
 
     root, address, port, certificate, key, device = settings
@@ -16,9 +15,18 @@ def start_link(settings, app):
         raise ValueError("expected a private LAN address")
     if Path(key).stat().st_mode & 0o077 or not 1 <= int(port) <= 65535:
         raise ValueError("check private key permissions and port")
-    slot = ContactOffer(device)
+    if practice:
+        from velvet_communications.temperance import PracticeSlot
+
+        slot = PracticeSlot(device)
+        options = {"practice": slot}
+    else:
+        from velvet_communications.contact_offer import ContactOffer
+
+        slot = ContactOffer(device)
+        options = {"drafts": slot}
     server = PairingBench((str(ip), int(port)), Path(root), "founder",
-                          Path(certificate), Path(key), drafts=slot)
+                          Path(certificate), Path(key), **options)
     try:
         if (device, "active") not in server.registry.devices():
             raise ValueError("select an approved phone")

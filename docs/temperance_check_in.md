@@ -65,3 +65,19 @@ The display simulates three roles in one local process. Temperance tracks the pr
 The role display only consumes local practice events. It sends no incident, action proposal, identity, voice transcript or medical data to Runtime. The caller guide remains immediately accessible. No review or approval step blocks it.
 
 Run `python -m pytest tests/test_court_practice.py` and verify the same sequence on the physical screen with synthetic inputs.
+
+## Paired Velvet Mobile keypad rehearsal
+
+For a parked test, install Velvet Communications with its Founder pairing host and PracticeSlot. Use a previously approved device with the paired practice screen on Android or iPhone. Configure the dedicated listener in owner presentation at 640×360 or larger with `VELVET_OWNER_PRESENT=1`. This is a presentation flag, not a physical presence sensor. Add these arguments to the Founder launcher using your local values.
+
+    --practice-phone REGISTRY IP PORT CERT KEY DEVICE
+
+Use the private Founder registry directory, private LAN IPv4 address, paired service port, TLS certificate, owner-only private key and full approved device ID. Use the endpoint and certificate configured on the phone. This option includes the Court simulation. It cannot share a launcher session with `--contact-link`. If the listener cannot start, local practice and the caller guide remain available.
+
+1. On Founder choose Emergency → Practice scenarios → Driver alert. Allow both prompts to expire. No phone request exists yet. Manual and passenger checks, replies and interrupted exercises never offer a keypad.
+2. Verify the device ID suffix. Within 30 seconds a helper can tap **Practice on phone** once. This starts a ten-second window for both pickup and reply. There is no automatic push or retry.
+3. On the phone choose **Check paired practice**. Preview the disabled keypad, decline or report unavailable. The only practice payload is `preview_only` and a random request ID. No phone number, seat, location, medical information or contact draft is included.
+4. Confirm Founder distinguishes no pickup from pickup without a confirmed reply. A preview receipt never means a call was made or that help is coming. The driver's status remains unknown.
+5. Repeat with passenger takeover, revocation, loss of focus and cancellation. Closing a pending exercise invalidates the reply on Founder. It cannot retract a preview already collected by the phone.
+
+Run `python -m pytest tests/test_phone_practice.py` with PyQt5, Velvet Communications and OpenSSL available. The HTTPS test uses a temporary registry, a loopback server and a simulated client. Physical phone and Founder checks are separate.
