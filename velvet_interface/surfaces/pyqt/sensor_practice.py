@@ -97,10 +97,10 @@ class SensorPractice(CheckInPractice):
         if remaining <= 0:
             if self.second:
                 self.finish("No response • Status unknown",
-                            "Both prompts expired. Open the caller guide for manual help.")
+                            "Both prompts expired. Open the caller guide for manual help.", "unanswered")
                 return
             if remaining <= -15:
-                self.finish("Practice interrupted", "Second prompt missed. Status unknown.")
+                self.finish("Practice interrupted", "Second prompt missed. Status unknown.", "interrupted")
                 return
             self.second = True
             self.deadline += 15

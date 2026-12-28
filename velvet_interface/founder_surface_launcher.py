@@ -152,6 +152,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--contact-link", nargs=6,
                         metavar=("REGISTRY", "IP", "PORT", "CERT", "KEY", "DEVICE"),
                         help="dedicated paired phone draft listener for the owner guide")
+    parser.add_argument("--practice-court", action="store_true",
+                        help="show simulated Medic, Sentinel and Charioteer decisions")
     parser.add_argument("--practice-audio", action="store_true",
                         help="enable spoken practice scenarios and passenger assistance")
     parser.add_argument("--practice-voice-model", type=Path,
@@ -364,13 +366,17 @@ def main(argv: Optional[List[str]] = None) -> int:
                              args.medical_cards, lambda: _env_true("VELVET_OWNER_PRESENT"))
         if (widget_id == "temperance_emergency_guide"
                 and (args.practice_check_in or args.practice_sensors
-                     or args.practice_audio or args.practice_voice_model)
+                     or args.practice_court or args.practice_audio or args.practice_voice_model)
                 and args.width >= 640 and args.height >= 360
                 and args.presentation_mode == "owner"):
             from velvet_interface.surfaces.pyqt.check_in import CheckInPractice
             from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
 
             guide = widget if widget is not None else QtEmergencyGuide()
+            if args.practice_court:
+                from velvet_interface.surfaces.pyqt.court_practice import CourtPractice
+
+                return CourtPractice(guide, args.practice_voice_model, args.practice_audio)
             if args.practice_audio or args.practice_voice_model:
                 from velvet_interface.surfaces.pyqt.audio_practice import AudioPractice
 

@@ -105,7 +105,7 @@ class AudioPractice(SensorPractice):
             self.failed()
         elif listening:
             if result == b"ready\nok":
-                self.finish("Voice reply received", "Practice only • Speaker identity unknown.")
+                self.finish("Voice reply received", "Practice only • Speaker identity unknown.", "voice")
             elif result == b"ready\nassist":
                 self.passenger()
             elif result == b"ready\nhelp":
@@ -116,16 +116,16 @@ class AudioPractice(SensorPractice):
     def passenger(self):
         if self.currentIndex() != 1 or not self.assist.isEnabled():
             return
-        self.finish("Passenger assisting", "Occupant status unknown. Open the guide to rehearse a call.")
+        self.finish("Passenger assisting", "Occupant status unknown. Open the guide to rehearse a call.", "assist")
         self.help.setText("Open caller guide • Nothing sent")
         self.assist.setEnabled(False)
 
-    def finish(self, title, detail):
+    def finish(self, title, detail, outcome):
         self.stop_audio()
         self.banner.setText("PRACTICE   •   No call or message sent")
         self.talk.hide()
         self.assist.setEnabled(self.deadline is not None and self.clock() >= self.deadline)
-        super().finish(title, detail)
+        super().finish(title, detail, outcome)
 
     def reset(self):
         self.stop_audio()

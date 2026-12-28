@@ -83,7 +83,7 @@ class CheckInPractice(QStackedWidget):
         seconds = math.ceil(self.deadline - self.clock())
         if seconds <= 0:
             self.finish("No response • Status unknown",
-                        "A missed check-in cannot confirm an emergency.")
+                        "A missed check-in cannot confirm an emergency.", "unanswered")
         else:
             self.question.setText("Are you OK?   %d s" % seconds)
             self.note.setText("Choose a response or wait to practice a missed check-in.")
@@ -91,9 +91,9 @@ class CheckInPractice(QStackedWidget):
     def answer(self):
         self.refresh()
         if self.deadline is not None:
-            self.finish("Response received", "You selected “I’m OK” in this rehearsal.")
+            self.finish("Response received", "You selected “I’m OK” in this rehearsal.", "touch")
 
-    def finish(self, title, detail):
+    def finish(self, title, detail, outcome):
         self.timer.stop()
         self.deadline = None
         self.question.setText(title)
