@@ -96,6 +96,19 @@ class FreshLocation(NamedTuple):
 
 
 def location_lines(path, roads=(), *, wall=None, monotonic=None):
+    return read_fix(path, roads, wall=wall, monotonic=monotonic)[0]
+
+
+class Fix(NamedTuple):
+    position: str
+    wall: float
+    monotonic: float
+    lat: float
+    lon: float
+    accuracy: object
+
+
+def read_fix(path, roads=(), *, wall=None, monotonic=None):
     try:
         document = _read(path, 1024 * 1024)
         _validate_snapshot(document)
@@ -106,25 +119,27 @@ def location_lines(path, roads=(), *, wall=None, monotonic=None):
         sensor = next((s for s in body.sensors if s.module_id == "gnss-main"
                        and s.sensor_type == "gnss_fix"), None)
         if not sensor or sensor.health_state not in ("ONLINE", "RECOVERED"):
-            return MISSING
+            return MISSING, None
         p = sensor.payload
         lat, lon = p.get("latitude"), p.get("longitude")
         if (p.get("has_fix") is not True or not _number(lat, -90, 90)
                 or not _number(lon, -180, 180)):
-            return MISSING
+            return MISSING, None
         if "fix_quality" in p and (type(p["fix_quality"]) is not int
                                    or p["fix_quality"] not in (1, 2, 4, 5)):
-            return MISSING
+            return MISSING, None
         ages = (now - sensor.monotonic_time, (time.time() if wall is None else wall) - sensor.observed_at)
         if any(not 0 <= age <= 60 for age in ages):
-            return MISSING
+            return MISSING, None
         age = max(ages)
         position = _coordinate(lat, "NS") + "   " + _coordinate(lon, "EW")
+        fix = Fix(position, sensor.observed_at, sensor.monotonic_time, lat, lon,
+                  p.get("horizontal_accuracy_m"))
         bad_health = any(h.module_id == sensor.module_id and h.state_after not in
                          ("ONLINE", "RECOVERED", "READY") for h in body.health_events)
         if bad_health or age >= min(3, sensor.stale_after_ms / 1000):
             return ("LAST KNOWN • %d s ago" % age, position,
-                    "Current location unknown", "Verify road and landmark")
+                    "Current location unknown", "Verify road and landmark"), fix
         course, speed = p.get("course_deg"), p.get("speed_kmh")
         direction = "Course unknown"
         # GGA can inherit an older RMC course, and vice versa for dilution.
@@ -141,6 +156,6 @@ def location_lines(path, roads=(), *, wall=None, monotonic=None):
             road = "Road uncertain"
         else:
             road = nearby(roads, lat, lon)
-        return FreshLocation("GPS • %d s ago • %s" % (age, direction), position, quality, road)
+        return FreshLocation("GPS • %d s ago • %s" % (age, direction), position, quality, road), fix
     except ERRORS:
-        return MISSING
+        return MISSING, None

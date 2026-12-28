@@ -176,6 +176,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="owner-mode local draft aliases file (no sending)")
     parser.add_argument("--emergency-location", action="store_true",
                         help="enable local GPS reveal on owner and emergency caller guides")
+    parser.add_argument("--location-recovery", action="store_true",
+                        help="enable temporary last-known GPS and manual spoken readback")
+    parser.add_argument("--emergency-landmarks", type=Path,
+                        help="optional offline GeoJSON points for location recovery")
     parser.add_argument("--emergency-roads", type=Path,
                         help="optional small local GeoJSON road extract for GPS reveal")
     parser.add_argument(
@@ -429,6 +433,14 @@ def main(argv: Optional[List[str]] = None) -> int:
                 boot_snapshot=args.boot_snapshot,
                 conversation_socket=args.conversation_socket,
             )
+        recovery = None
+        if (widget_id == "temperance_emergency_guide" and args.location_recovery
+                and args.width >= 640 and args.height >= 360
+                and args.presentation_mode in ("owner", "emergency")):
+            from velvet_interface.surfaces.pyqt.recovery_guide import RecoveryGuide
+
+            recovery = RecoveryGuide(args.body_snapshot, args.emergency_roads,
+                                     args.emergency_landmarks)
         if (widget_id == "temperance_emergency_guide" and args.emergency_contacts
                 and args.width >= 640 and args.height >= 360
                 and args.presentation_mode == "owner" and _env_true("VELVET_OWNER_PRESENT")):
@@ -437,7 +449,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             return ContactGuide(args.emergency_contacts,
                                 args.body_snapshot if args.emergency_location else None,
                                 args.emergency_roads, lambda: _env_true("VELVET_OWNER_PRESENT"),
-                                link=contact_link)
+                                link=contact_link, guide=recovery)
+        if recovery is not None:
+            return recovery
         if (widget_id == "temperance_emergency_guide" and args.emergency_location
                 and args.presentation_mode in ("owner", "emergency")):
             from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide

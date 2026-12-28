@@ -20,12 +20,12 @@ NOTES = {
 
 
 class ContactGuide(QStackedWidget):
-    def __init__(self, path, snapshot, roads, owner, link=None):
+    def __init__(self, path, snapshot, roads, owner, link=None, guide=None):
         super().__init__()
         self.link = link
         self.sharing = False
         self.draft = ContactDraft(path, snapshot, owner)
-        self.guide = QtEmergencyGuide(snapshot, roads)
+        self.guide = guide if guide is not None else QtEmergencyGuide(snapshot, roads)
         self.addWidget(self.guide)
         self.launch = QPushButton("Contact draft")
         self.launch.clicked.connect(self.open_contacts)

@@ -86,7 +86,9 @@ class QtEmergencyGuide(QFrame):
             return
         from velvet_interface.emergency_location import location_lines
 
-        lines = location_lines(self.body_snapshot, self.roads)
+        self.display_lines(location_lines(self.body_snapshot, self.roads))
+
+    def display_lines(self, lines):
         for label, line in zip(self.details, lines):
             label.setText(line)
         warning = lines[0].startswith("LAST KNOWN")
