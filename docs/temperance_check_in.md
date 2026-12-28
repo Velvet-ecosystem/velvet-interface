@@ -24,3 +24,23 @@ Launch the parked owner screen at 640×360 or larger with `--practice-sensors`. 
 Both silent prompts end with status unknown. If the interface stalls across both deadlines before presenting the second prompt, it reports an interrupted rehearsal. Help opens the existing caller guide immediately. Leaving the screen clears the exercise. No incident is created. These times are bench settings with no clinical meaning.
 
 Run `python -m pytest tests/test_sensor_practice.py`. On Founder, check both seats, repeat taps, an unanswered second prompt and switching rooms during the countdown. Confirm that the caller guide remains reachable throughout.
+
+## Spoken practice and passenger assistance
+
+For parked bench testing on the owner screen, choose one option. Both include the scenario picker.
+
+- `--practice-audio` speaks the first and second prompts through local `espeak-ng` or `espeak` on PATH. This mode leaves the microphone off.
+- `--practice-voice-model /absolute/path/to/local-english-model` adds a **Voice reply** button. Install the optional `practice` and `qt` extras, the host PortAudio library, and a local English Vosk model. Use a trusted model already on disk. No model download is performed by the listener.
+
+Tap **Voice reply** after playback finishes. Wait for the listening banner. The worker requests four seconds of 16 kHz mono audio from the default microphone. Model startup counts against the ten-second worker timeout and the prompt deadline. The exercise never waits for a late answer. No background listening runs between taps.
+
+| Recognized words | Practice outcome |
+| --- | --- |
+| I am okay | Acknowledge a voice reply with unknown speaker identity |
+| I need help | Return to the caller guide |
+| Passenger assisting | End the countdown with occupant status unknown and offer the caller guide |
+| Any other transcript | Allow a retry while time remains |
+
+Speech recognition can mishear a phrase or pick up a bystander. It cannot verify a speaker or determine anyone's condition. The worker returns a readiness marker and fixed result token. It writes no audio or transcript files. Touch options remain available if speech fails. **Passenger assist** is also available after both countdowns expire and never unlocks a medical card. Opening the guide does not initiate a call.
+
+Run `python -m pytest tests/test_audio_practice.py`. On Founder, check playback volume, microphone startup time, ambient noise, all three phrases, a missing device, cancellation during capture and room changes. Verify silence after exit and that no reply from one prompt is accepted in the next. Test with synthetic scenarios only.
