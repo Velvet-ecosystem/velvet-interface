@@ -6,6 +6,7 @@ import os
 import stat
 import time
 import unicodedata
+from typing import NamedTuple
 
 from velvet_interface.core.body_state import BodyStateStore
 from velvet_interface.gnss_live_status import _validate_snapshot
@@ -87,6 +88,13 @@ def _coordinate(value, hemispheres):
     return "%.5f° %s" % (abs(value), hemispheres[value < 0])
 
 
+class FreshLocation(NamedTuple):
+    summary: str
+    coordinates: str
+    quality: str
+    road: str
+
+
 def location_lines(path, roads=(), *, wall=None, monotonic=None):
     try:
         document = _read(path, 1024 * 1024)
@@ -133,6 +141,6 @@ def location_lines(path, roads=(), *, wall=None, monotonic=None):
             road = "Road uncertain"
         else:
             road = nearby(roads, lat, lon)
-        return ("GPS • %d s ago • %s" % (age, direction), position, quality, road)
+        return FreshLocation("GPS • %d s ago • %s" % (age, direction), position, quality, road)
     except ERRORS:
         return MISSING

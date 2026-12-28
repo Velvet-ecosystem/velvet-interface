@@ -149,6 +149,8 @@ def build_parser() -> argparse.ArgumentParser:
             )
         ),
     )
+    parser.add_argument("--emergency-contacts", type=Path,
+                        help="owner-mode local draft aliases file (no sending)")
     parser.add_argument("--emergency-location", action="store_true",
                         help="enable local GPS reveal on owner and emergency caller guides")
     parser.add_argument("--emergency-roads", type=Path,
@@ -332,6 +334,14 @@ def main(argv: Optional[List[str]] = None) -> int:
                 boot_snapshot=args.boot_snapshot,
                 conversation_socket=args.conversation_socket,
             )
+        if (widget_id == "temperance_emergency_guide" and args.emergency_contacts
+                and args.width >= 640 and args.height >= 360
+                and args.presentation_mode == "owner" and _env_true("VELVET_OWNER_PRESENT")):
+            from velvet_interface.surfaces.pyqt.contact_draft import ContactGuide
+
+            return ContactGuide(args.emergency_contacts,
+                                args.body_snapshot if args.emergency_location else None,
+                                args.emergency_roads, lambda: _env_true("VELVET_OWNER_PRESENT"))
         if (widget_id == "temperance_emergency_guide" and args.emergency_location
                 and args.presentation_mode in ("owner", "emergency")):
             from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
