@@ -81,3 +81,19 @@ Use the private Founder registry directory, private LAN IPv4 address, paired ser
 5. Repeat with passenger takeover, revocation, loss of focus and cancellation. Closing a pending exercise invalidates the reply on Founder. It cannot retract a preview already collected by the phone.
 
 Run `python -m pytest tests/test_phone_practice.py` with PyQt5, Velvet Communications and OpenSSL available. The HTTPS test uses a temporary registry, a loopback server and a simulated client. Physical phone and Founder checks are separate.
+
+## Phone failure recovery
+
+Run one of these parked exercises in owner presentation at 640×360 or larger. Each runs locally without a paired phone, registry or listener. The launcher rejects combining these options with a paired phone or contact draft listener.
+
+| Launcher option | Expected result after two unanswered driver checks |
+| --- | --- |
+| `--practice-recovery offline` | Phone practice is unavailable. Manual options appear immediately. |
+| `--practice-recovery no-pickup` | Tap **Simulate request**. After ten seconds the request expires without pickup. |
+| `--practice-recovery reply-lost` | Tap **Simulate request**. Pickup appears after one second. At ten seconds the reply remains unconfirmed. |
+
+Select Emergency → Practice scenarios → Driver alert. Let both prompts expire. **Use another phone** opens a local script for a helper to rehearse describing the location and what happened. Do not dial during the exercise. The option is also available in paired mode. It never discovers a phone, selects a replacement device, transfers a draft or places a call. **Passenger assist** and the caller guide remain accessible.
+
+Switching to the manual script stops local polling and requests cancellation of any pending preview. A collected preview may remain on the phone. If cancellation fails, Founder discards the link for this panel and ignores subsequent replies. There is no automatic retry or delayed delivery when connectivity returns. A timeout does not establish why the phone failed to answer. A preview, failure or manual handoff leaves occupant status unknown.
+
+For a bench check, switch to **Use another phone** before pickup, after pickup and after expiry. Verify the local script remains visible after a late reply. Leave the room, reopen and confirm the previous exercise is cleared. Run `python -m pytest tests/test_practice_recovery.py tests/test_phone_practice.py` with PyQt5, Velvet Communications and OpenSSL for the local fixtures and loopback checks.

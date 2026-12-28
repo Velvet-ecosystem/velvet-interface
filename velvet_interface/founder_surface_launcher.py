@@ -150,6 +150,8 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     links = parser.add_mutually_exclusive_group()
+    links.add_argument("--practice-recovery", choices=("offline", "no-pickup", "reply-lost"),
+                       help="simulate a phone failure locally without a paired listener")
     links.add_argument("--practice-phone", nargs=6,
                        metavar=("REGISTRY", "IP", "PORT", "CERT", "KEY", "DEVICE"),
                        help="dedicated paired keypad rehearsal after missed driver checks")
@@ -380,7 +382,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                              args.medical_cards, lambda: _env_true("VELVET_OWNER_PRESENT"))
         if (widget_id == "temperance_emergency_guide"
                 and (args.practice_check_in or args.practice_sensors
-                     or args.practice_court or args.practice_phone
+                     or args.practice_court or args.practice_phone or args.practice_recovery
                      or args.practice_audio or args.practice_voice_model)
                 and args.width >= 640 and args.height >= 360
                 and args.presentation_mode == "owner"):
@@ -388,6 +390,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
 
             guide = widget if widget is not None else QtEmergencyGuide()
+            if args.practice_recovery:
+                from velvet_interface.practice_recovery import SimulatedPhone
+                from velvet_interface.surfaces.pyqt.phone_practice import PhonePractice
+
+                slot = (None if args.practice_recovery == "offline"
+                        else SimulatedPhone(args.practice_recovery))
+                return PhonePractice(guide, slot, lambda: True, args.practice_voice_model,
+                                     args.practice_audio)
             if args.practice_phone:
                 from velvet_interface.surfaces.pyqt.phone_practice import PhonePractice
 

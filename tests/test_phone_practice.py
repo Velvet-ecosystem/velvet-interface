@@ -162,6 +162,26 @@ def test_paired_round_trip(screen, tmp_path, monkeypatch):
         v.poll_phone()
         assert "No call placed" in v.note.text() and v.phone.isHidden()
         assert v.court.stage == "unanswered"
+
+        # Switch to a manual handoff after the paired phone has already collected.
+        v.cancel.click()
+        v.launch.click()
+        now[0] = 32
+        v.options[0].click()
+        for now[0] in (47, 62):
+            v.refresh()
+        now[0] = 63
+        v.poll_phone()
+        v.phone.click()
+        status, second = post("practice-take")
+        assert status == 200 and second != frame
+        v.poll_phone()
+        v.alternative.click()
+        assert v.slot.poll() == "cancelled"
+        late = "|" + second.split("|")[1] + "|dialer_preview"
+        assert post("practice-reply", late)[0] == 409
+        assert post("practice-take")[0] == 409
+        assert "another phone" in v.question.text()
     finally:
         cleanup[0]()
 
