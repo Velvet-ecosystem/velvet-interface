@@ -148,6 +148,12 @@ class Preview:
             return date.today() <= self.review_by and self.vault._read() == self.blob
 
     def reveal(self):
+        return self._project("card_authorized")
+
+    def authorize_helper(self):
+        return self._project("helper_delegated")
+
+    def _project(self, event):
         key, self.key = self.key, None
         check(key is not None)
         with self.vault._locked() as fd:
@@ -161,7 +167,7 @@ class Preview:
                 if fact and fact["share"]:
                     rows.append(title + "  ·  " + fact["source"] + "\n" + fact["text"])
             check(rows)
-            self.blob = self.vault._write(fd, data, self.blob[:16], key, "card_authorized")
+            self.blob = self.vault._write(fd, data, self.blob[:16], key, event)
         self.label = ""
         return "\n\n".join(rows)
 

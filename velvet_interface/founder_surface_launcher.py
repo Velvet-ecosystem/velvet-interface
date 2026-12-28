@@ -152,6 +152,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--contact-link", nargs=6,
                         metavar=("REGISTRY", "IP", "PORT", "CERT", "KEY", "DEVICE"),
                         help="dedicated paired phone draft listener for the owner guide")
+    parser.add_argument("--medical-helper", action="store_true",
+                        help="allow manual one-use helper setup from an unlocked medical card")
     parser.add_argument("--medical-cards", type=Path,
                         help="private directory for passphrase-protected owner-assisted cards")
     parser.add_argument("--emergency-contacts", type=Path,
@@ -346,8 +348,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
             from velvet_interface.surfaces.pyqt.medical_card import MedicalGuide
 
-            return MedicalGuide(widget if widget is not None else QtEmergencyGuide(),
-                                args.medical_cards, lambda: _env_true("VELVET_OWNER_PRESENT"))
+            card_type = MedicalGuide
+            if args.medical_helper:
+                from velvet_interface.surfaces.pyqt.helper_guide import HelperGuide
+                card_type = HelperGuide
+            return card_type(widget if widget is not None else QtEmergencyGuide(),
+                             args.medical_cards, lambda: _env_true("VELVET_OWNER_PRESENT"))
         return widget
 
     def standard_widget(widget_id: str):
