@@ -149,6 +149,9 @@ def build_parser() -> argparse.ArgumentParser:
             )
         ),
     )
+    parser.add_argument("--contact-link", nargs=6,
+                        metavar=("REGISTRY", "IP", "PORT", "CERT", "KEY", "DEVICE"),
+                        help="dedicated paired phone draft listener for the owner guide")
     parser.add_argument("--emergency-contacts", type=Path,
                         help="owner-mode local draft aliases file (no sending)")
     parser.add_argument("--emergency-location", action="store_true",
@@ -323,6 +326,16 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     app = QApplication(sys.argv)
 
+    contact_link = None
+    if (args.contact_link and args.emergency_contacts and args.presentation_mode == "owner"
+            and args.width >= 640 and args.height >= 360 and _env_true("VELVET_OWNER_PRESENT")):
+        try:
+            from velvet_interface.contact_link import start_link
+
+            contact_link = start_link(args.contact_link, app)
+        except Exception:
+            print("Paired drafts unavailable. Local contact preview only.", file=sys.stderr)
+
     def widget_provider(widget_id: str):
         if widget_id == "founder_body_status":
             return QtFounderBodyStatusWidget(
@@ -341,7 +354,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
             return ContactGuide(args.emergency_contacts,
                                 args.body_snapshot if args.emergency_location else None,
-                                args.emergency_roads, lambda: _env_true("VELVET_OWNER_PRESENT"))
+                                args.emergency_roads, lambda: _env_true("VELVET_OWNER_PRESENT"),
+                                link=contact_link)
         if (widget_id == "temperance_emergency_guide" and args.emergency_location
                 and args.presentation_mode in ("owner", "emergency")):
             from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide

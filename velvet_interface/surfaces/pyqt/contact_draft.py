@@ -5,7 +5,8 @@ from PyQt5.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout,
 )
 
-from velvet_interface.emergency_contact import ContactDraft, MESSAGES
+from velvet_interface.emergency_contact import ContactDraft, MESSAGES, approved_contacts
+from velvet_interface.emergency_location import FreshLocation, location_lines
 from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
 
 NOTES = {
@@ -19,8 +20,10 @@ NOTES = {
 
 
 class ContactGuide(QStackedWidget):
-    def __init__(self, path, snapshot, roads, owner):
+    def __init__(self, path, snapshot, roads, owner, link=None):
         super().__init__()
+        self.link = link
+        self.sharing = False
         self.draft = ContactDraft(path, snapshot, owner)
         self.guide = QtEmergencyGuide(snapshot, roads)
         self.addWidget(self.guide)
@@ -86,6 +89,7 @@ class ContactGuide(QStackedWidget):
         if not self.draft.owner():
             self.close_contacts()
             return
+        self.heading.setText("LOCAL DRAFT   •   Nothing sent")
         self.draft.clear()
         self.setCurrentIndex(1)
         contacts = self.draft.contacts()
@@ -109,8 +113,11 @@ class ContactGuide(QStackedWidget):
         def review(include):
             self.draft.review(key, alias, who, include)
             if self.draft.state == "review":
-                self._page("To " + alias + "\n" + self.draft.text,
-                           [("Practice delivery", self._practice), ("Start over", self.open_contacts)])
+                choices = [("Practice delivery", self._practice), ("Start over", self.open_contacts)]
+                if self.link is not None:
+                    choices = [("Share draft with …" + self.link.device[-6:], self._offer),
+                               ("Start over", self.open_contacts)]
+                self._page("To " + alias + " (" + key + ")\n" + self.draft.text, choices)
             else:
                 self._notice()
         if self.draft.snapshot is None:
@@ -119,6 +126,33 @@ class ContactGuide(QStackedWidget):
             self._page("Include current GPS coordinates in this draft?",
                        [("Without GPS", lambda: review(False)),
                         ("Include GPS", lambda: review(True))])
+
+    def _offer(self):
+        if self.draft.poll() != "review":
+            self._notice()
+            return
+        contact, alias = self.draft.recipient, self.draft.alias
+        path, owner = self.draft.path, self.draft.owner
+        gps, snapshot = self.draft.position, self.draft.snapshot
+
+        def valid():
+            if not owner() or approved_contacts(path).get(contact) != alias:
+                return False
+            if gps:
+                fix = location_lines(snapshot)
+                return isinstance(fix, FreshLocation) and fix.coordinates == gps
+            return True
+
+        if not self.link.offer(contact, alias, self.draft.text, valid):
+            self.draft.clear("blocked")
+            self._notice()
+            return
+        self.draft.clear()
+        self._page("")
+        self.sharing = True
+        self.heading.setText("PHONE REVIEW   •   SMS status unknown")
+        self.deadline = self.draft.clock() + 40
+        self.refresh()
 
     def _practice(self):
         ticket = self.draft.practice()
@@ -141,11 +175,24 @@ class ContactGuide(QStackedWidget):
                 or self.draft.contacts() != self.aliases):
             self.close_contacts()
             return
+        if self.sharing:
+            state = self.link.poll()
+            self.message.setText({
+                "offered": "Check contact draft on the selected phone.",
+                "taken": "Draft collected. Review on phone. Closing here blocks release.",
+                "released": "Phone cleared to open Messages. Sending and delivery unknown.",
+                "withdrawn": "Approval or GPS changed. Start a new draft.",
+                "expired": "Review expired. No release confirmed.",
+            }.get(state, "Offer closed."))
+            return
         previous = self.draft.state
         if self.draft.poll() != previous:
             self._notice()
 
     def close_contacts(self):
+        if self.sharing:
+            self.link.cancel()
+            self.sharing = False
         self.timer.stop()
         self.draft.clear()
         self.aliases = {}

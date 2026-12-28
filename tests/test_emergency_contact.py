@@ -146,3 +146,49 @@ def test_screen_flow(contacts, gps):
     assert not panel.timer.isActive() and not panel.aliases
     panel.hide()
     assert panel.draft.state == "idle"
+
+
+@pytest.mark.parametrize("action", ["cancel", "release", "lose_fix", "remove"])
+def test_paired_contact_offer(contacts, action):
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PyQt5.QtWidgets")
+    link_type = pytest.importorskip("velvet_communications.contact_offer").ContactOffer
+    from PyQt5.QtWidgets import QApplication
+    from velvet_interface.surfaces.pyqt.contact_draft import ContactGuide
+
+    class Registry:
+        def permits(self, key, capability):
+            return True
+
+    app = QApplication.instance() or QApplication([])
+    slot = link_type("a" * 32)
+    auth = b"a" * 32 + b"|" + b"b" * 64
+    path = contacts.parent / "body"
+    record = _sensor_record(True, time.monotonic())
+    record["payload"]["timestamp"] = time.time()
+    _write_snapshot(path, [record])
+    panel = ContactGuide(contacts, path, None, lambda: True, link=slot)
+    panel.resize(800, 414)
+    panel.show()
+    app.processEvents()
+    panel.launch.click()
+    for index in [0, 1, 1]:
+        panel.options.itemAt(index).widget().click()
+    assert slot.poll() == "idle"
+    assert "GPS at review" in panel.message.text()
+    panel.options.itemAt(0).widget().click()
+    assert slot.poll() == "offered"
+    status, data = slot.handle(Registry(), "draft-take", auth)
+    assert status == 200 and b"A passenger" in data and b"43.65320~" in data
+    if action == "cancel":
+        panel.hide()
+    elif action == "lose_fix":
+        path.unlink()
+    elif action == "remove":
+        contacts.unlink()
+    status, _ = slot.handle(Registry(), "draft-release", auth + b"|" + data.split(b"|")[1])
+    assert (status == 200) == (action == "release")
+    if action == "release":
+        panel.refresh()
+        assert "delivery unknown" in panel.message.text()
+    panel.close()
