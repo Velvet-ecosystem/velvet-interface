@@ -152,6 +152,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--contact-link", nargs=6,
                         metavar=("REGISTRY", "IP", "PORT", "CERT", "KEY", "DEVICE"),
                         help="dedicated paired phone draft listener for the owner guide")
+    parser.add_argument("--practice-sensors", action="store_true",
+                        help="include simulated seat and wearable scenarios in owner practice")
     parser.add_argument("--practice-check-in", action="store_true",
                         help="enable manual unanswered check-in practice on the owner guide")
     parser.add_argument("--medical-helper", action="store_true",
@@ -356,13 +358,19 @@ def main(argv: Optional[List[str]] = None) -> int:
                 card_type = HelperGuide
             widget = card_type(widget if widget is not None else QtEmergencyGuide(),
                              args.medical_cards, lambda: _env_true("VELVET_OWNER_PRESENT"))
-        if (widget_id == "temperance_emergency_guide" and args.practice_check_in
+        if (widget_id == "temperance_emergency_guide"
+                and (args.practice_check_in or args.practice_sensors)
                 and args.width >= 640 and args.height >= 360
                 and args.presentation_mode == "owner"):
             from velvet_interface.surfaces.pyqt.check_in import CheckInPractice
             from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
 
-            return CheckInPractice(widget if widget is not None else QtEmergencyGuide())
+            guide = widget if widget is not None else QtEmergencyGuide()
+            if args.practice_sensors:
+                from velvet_interface.surfaces.pyqt.sensor_practice import SensorPractice
+
+                return SensorPractice(guide)
+            return CheckInPractice(guide)
         return widget
 
     def standard_widget(widget_id: str):
