@@ -111,6 +111,13 @@ class Fix(NamedTuple):
 def read_fix(path, roads=(), *, wall=None, monotonic=None):
     try:
         document = _read(path, 1024 * 1024)
+    except ERRORS:
+        return MISSING, None
+    return project_fix(document, roads, wall=wall, monotonic=monotonic)
+
+
+def project_fix(document, roads=(), *, wall=None, monotonic=None):
+    try:
         _validate_snapshot(document)
         store = BodyStateStore()
         store.apply_many(document["records"])

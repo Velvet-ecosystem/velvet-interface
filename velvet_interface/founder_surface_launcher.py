@@ -176,6 +176,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="private directory for passphrase-protected owner-assisted cards")
     parser.add_argument("--emergency-contacts", type=Path,
                         help="owner-mode local draft aliases file (no sending)")
+    parser.add_argument("--emergency-readiness", action="store_true",
+                        help="show read-only subsystem checks on the owner emergency guide")
     parser.add_argument("--emergency-location", action="store_true",
                         help="enable local GPS reveal on owner and emergency caller guides")
     parser.add_argument("--location-recovery", action="store_true",
@@ -381,6 +383,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                 from velvet_interface.surfaces.pyqt.practice_review import PracticeReview
 
                 widget.review = PracticeReview(widget, args.practice_continuity)
+        if (widget_id == "temperance_emergency_guide" and args.emergency_readiness
+                and args.presentation_mode == "owner" and args.width >= 640 and args.height >= 360):
+            from velvet_interface.surfaces.pyqt.readiness import ReadinessGuide
+
+            return ReadinessGuide(widget, args)
         return widget
 
     def build_widget(widget_id: str):

@@ -35,6 +35,7 @@ class PhonePractice(CourtPractice):
         self.reply_row.insertWidget(0, self.alternative)
         self.owner = owner
         self.offered_at = None
+        self.last_result = None
         self.pending = False
         self.phone = QPushButton("Practice on phone")
         self.phone.setMinimumHeight(48)
@@ -76,6 +77,7 @@ class PhonePractice(CourtPractice):
         if (not self.eligible() or self.pending
                 or not 0.6 <= self.clock() - self.offered_at < 30):
             return
+        self.last_result = None
         self.phone.setEnabled(False)
         if self.review and not self.review.record("phone"):
             self.clear_phone()
@@ -143,6 +145,8 @@ class PhonePractice(CourtPractice):
         else:
             self.note.setText(NOTES[state])
         if state not in ("waiting", "collected"):
+            if not self.simulated:
+                self.last_result = (state, self.started)
             self.clear_phone()
 
     def clear_phone(self):

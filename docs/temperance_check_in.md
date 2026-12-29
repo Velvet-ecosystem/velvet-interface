@@ -121,3 +121,19 @@ Founder writes a single stage marker before opening a check or offering a previe
 - Inaccessible, unsafe or busy storage disables practice on that panel. The caller guide stays usable. A failed marker update prevents a new preview. After correcting the directory or storage issue, restart the panel. An unreadable token in a private marker can be acknowledged without interpreting its contents.
 
 Run `python -m pytest tests/test_practice_continuity.py` with PyQt5. The process-exit tests skip normal application cleanup during a check and a simulated phone request. Validate persistence separately on the intended Founder storage and power setup. Process termination cannot test physical power loss or storage-controller durability.
+
+## Emergency readiness checks
+
+Add `--emergency-readiness` to the Founder launcher in owner presentation at 640×360 or larger. Open Emergency → Checks. The panel refreshes every two seconds while visible. Returning to the caller guide, leaving the room or losing focus clears its labels and stops polling. Opening Checks hides any revealed GPS details and stops their playback.
+
+| Row | Interpretation |
+| --- | --- |
+| GPS | Uses the caller guide's fix validation. A fresh fix can exist while GPS display is off. Last known is historical. A missing snapshot cannot confirm a current position. |
+| Microphone | Reads the Runtime input health report. Quiet input, clipping, digital silence and invalid timestamps are distinct. This does not test speech recognition or identify the default voice input device. |
+| Spoken prompts | Checks for a local speech executable when prompts or readback are enabled. Confirm audible playback separately. |
+| Voice replies | Checks the model directory and presence of Python packages. It does not load a model or open the microphone. |
+| Paired phone | Shows the latest paired keypad practice outcome for up to 60 seconds from request start. A reply is historical evidence only. Simulation is labeled separately. No probe or new request is sent. |
+| Continuity | Reports an open marker store, an outstanding interruption or unavailable storage. No test write or acknowledgement occurs. |
+| Caller guide | Manual prompts only. No automatic dialing or dispatch. |
+
+The panel shows fixed status phrases without coordinates, device identifiers, model paths, raw diagnostics or medical data. The snapshot may be synthetic. These checks cannot certify emergency readiness. For a parked bench run, exercise fresh, stale and missing snapshots, a completed phone preview, an unanswered request and an interruption notice. Verify that opening Checks never starts a rehearsal or clears the notice. Run `python -m pytest tests/test_emergency_readiness.py tests/test_phone_practice.py` with the interface and communications dependencies installed.

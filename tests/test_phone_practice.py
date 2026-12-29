@@ -163,14 +163,20 @@ def test_paired_round_trip(screen, tmp_path, monkeypatch):
         assert "No call placed" in v.note.text() and v.phone.isHidden()
         assert v.court.stage == "unanswered"
 
+        from velvet_interface.emergency_readiness import phone_check
+        settings = SimpleNamespace(practice_phone=True, practice_recovery=None)
+        assert phone_check(v, settings) == "Recent keypad preview"
+        now[0] = 91
+        assert "unverified" in phone_check(v, settings)
+
         # Switch to a manual handoff after the paired phone has already collected.
         v.cancel.click()
         v.launch.click()
-        now[0] = 32
+        now[0] = 92
         v.options[0].click()
-        for now[0] in (47, 62):
+        for now[0] in (107, 122):
             v.refresh()
-        now[0] = 63
+        now[0] = 123
         v.poll_phone()
         v.phone.click()
         status, second = post("practice-take")
