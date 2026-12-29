@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional, Tuple
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QPainter, QPixmap
-from PyQt5.QtWidgets import QHBoxLayout, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QHBoxLayout, QLabel, QPushButton, QStackedWidget, QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget
 from velvet_interface.eleanor_bridge import EleanorBridge, EleanorUnavailable
 
 # Interactive workbench frame fitted to the inner parchment on the physical
@@ -42,7 +42,15 @@ class QtEleanorEngineeringWidget(QWidget):
         self.status = QLabel("Read-only engineering workbench")
         self.refresh_button, self.back = QPushButton("Refresh"), QPushButton("Back")
         header.addWidget(title)
+        self.wearables = QPushButton("Wearables")
+        self.wearables.setMinimumHeight(44)
+        self.wearables.clicked.connect(self._toggle_wearables)
+        self.status.setWordWrap(True)
+        if target_size[0] < 1350:
+            title.setText("Eleanor")
+            title.setStyleSheet("font-size:18px")
         header.addWidget(self.status, 1)
+        header.addWidget(self.wearables)
         header.addWidget(self.refresh_button)
         header.addWidget(self.back)
         root.addLayout(header)
@@ -81,12 +89,27 @@ class QtEleanorEngineeringWidget(QWidget):
 
         body.addWidget(left, 2)
         body.addWidget(right, 3)
-        root.addLayout(body, 1)
+        ledger = QWidget()
+        body.setContentsMargins(0, 0, 0, 0)
+        ledger.setLayout(body)
+        self.pages = QStackedWidget()
+        self.pages.addWidget(ledger)
+        root.addWidget(self.pages, 1)
 
         self._position_content_frame()
         self.back.clicked.connect(self._go_back)
         self.refresh_button.clicked.connect(self.refresh)
         self.refresh()
+
+    def _toggle_wearables(self) -> None:
+        if self.pages.count() == 1:
+            from .wearable_studies import WearableStudies
+            self.pages.addWidget(WearableStudies())
+        reviewing = self.pages.currentIndex() == 0
+        self.pages.setCurrentIndex(int(reviewing))
+        self.refresh_button.setVisible(not reviewing)
+        self.status.setVisible(not reviewing)
+        self.wearables.setText("Project" if reviewing else "Wearables")
 
     def _panel(self) -> QWidget:
         panel = QWidget()
