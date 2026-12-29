@@ -62,7 +62,14 @@ class ReadinessGuide(QStackedWidget):
         self.back = QPushButton("Return to caller guide")
         self.back.setMinimumHeight(48)
         self.back.clicked.connect(self.close_checks)
-        layout.addWidget(self.back, len(ROWS) + 1, 0, 1, 2)
+        self.start = QPushButton("Bench checklist")
+        self.start.setMinimumHeight(48)
+        self.start.clicked.connect(self.open_checklist)
+        actions = QHBoxLayout()
+        actions.addWidget(self.start)
+        actions.addWidget(self.back)
+        layout.addLayout(actions, len(ROWS) + 1, 0, 1, 2)
+        self.checklist = None
         self.timer = QTimer(self)
         self.timer.setInterval(2000)
         self.timer.timeout.connect(self.refresh)
@@ -74,6 +81,19 @@ class ReadinessGuide(QStackedWidget):
         self.setCurrentIndex(1)
         self.refresh()
         self.timer.start()
+
+    def open_checklist(self):
+        if self.currentIndex() != 1:
+            return
+        self.timer.stop()
+        for label in self.values:
+            label.clear()
+        if self.checklist is None:
+            from .commissioning import Commissioning
+
+            self.checklist = Commissioning(self.args.emergency_commissioning, self.close_checks)
+            self.addWidget(self.checklist)
+        self.setCurrentWidget(self.checklist)
 
     def refresh(self):
         if self.currentIndex() != 1 or not self.isVisible():

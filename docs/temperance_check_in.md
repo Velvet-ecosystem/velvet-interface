@@ -137,3 +137,29 @@ Add `--emergency-readiness` to the Founder launcher in owner presentation at 640
 | Caller guide | Manual prompts only. No automatic dialing or dispatch. |
 
 The panel shows fixed status phrases without coordinates, device identifiers, model paths, raw diagnostics or medical data. The snapshot may be synthetic. These checks cannot certify emergency readiness. For a parked bench run, exercise fresh, stale and missing snapshots, a completed phone preview, an unanswered request and an interruption notice. Verify that opening Checks never starts a rehearsal or clears the notice. Run `python -m pytest tests/test_emergency_readiness.py tests/test_phone_practice.py` with the interface and communications dependencies installed.
+
+## Guided Founder commissioning
+
+Use the parked owner screen at 640×360 or larger. Choose **Emergency → Checks → Bench checklist**. With `--emergency-readiness` alone, the checklist lives only in that screen instance. For a multi-session run, create a separate private directory on persistent local storage and add the following option to the existing Founder launcher command.
+
+    install -d -m 700 "$HOME/.local/state/velvet/commissioning"
+
+    --emergency-commissioning "$HOME/.local/state/velvet/commissioning"
+
+This option includes Checks. Give commissioning its own directory because the continuity marker takes a separate directory lock. Use the same commissioning path across launches, including the restart exercise. The current step and fixed outcomes are written to `temperance-commissioning-v1.json`. The checklist stores no free text, coordinates, identities, phone IDs, audio or medical data. It does not retain historical runs or bind results to a particular board or software revision. Start a new run after changing the installation.
+
+1. Read the step and expected result. Tap **Pause** to return to the caller guide and operate the feature separately. Use a parked bench, synthetic profiles and test contacts. Do not dial or send anything.
+2. Reopen the checklist and record your observation. **Bench pass** means you personally verified that step on the target setup. Choose **Simulated** for a substitute device or synthetic observation, **Issue** for a failure or **Skipped** if deferred. Tap the selected outcome again to restore **Untested**.
+3. Use **Previous** and **Next** to move without changing results. **Next open** wraps around to any step without a bench pass. Counts are operator observations only. There is no automatic readiness certification.
+4. To discard the current run, select **New run** and then **Erase results**. Leaving the page cancels the confirmation. If storage is inaccessible, busy or malformed, use the caller guide and resolve the storage problem before resuming.
+
+| Steps | Bench setup |
+| --- | --- |
+| 1–3 • Caller guide and location | Use `--location-recovery`, the body snapshot and optional local landmark extract. Check a known position separately from a simulated dropout. |
+| 4–6 • Microphone, prompts and replies | Use the Runtime microphone report and `--practice-voice-model PATH` with local audio. Verify physical playback and input separately. |
+| 7–8 • Escalation and passenger assistance | Use `--practice-court`. Check both deadlines and the manual takeover. |
+| 9–10 • Phone and fallback | Use the approved paired practice listener for the target phone. Relaunch with `--practice-recovery no-pickup` for the isolated failure exercise. |
+| 11–12 • Privacy and drafts | Use synthetic data with the medical helper and local contact options. Leave the contact transfer listener off. |
+| 13 • Restart | Use `--practice-continuity` with a different private directory. Confirm the interrupted notice without replaying anything. |
+
+The checklist never enables the listed subsystems or starts a test. Checks polling pauses while the checklist is open. Run `python -m pytest tests/test_emergency_commissioning.py` for automated coverage.
