@@ -77,6 +77,10 @@ class PhonePractice(CourtPractice):
                 or not 0.6 <= self.clock() - self.offered_at < 30):
             return
         self.phone.setEnabled(False)
+        if self.review and not self.review.record("phone"):
+            self.clear_phone()
+            self.note.setText("Storage unavailable. No request sent. Use the manual guide.")
+            return
         try:
             accepted = self.slot.start()
         except (OSError, RuntimeError):

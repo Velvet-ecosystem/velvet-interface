@@ -14,6 +14,7 @@ from .emergency_guide import QtEmergencyGuide
 class CheckInPractice(QStackedWidget):
     def __init__(self, guide, clock=time.monotonic):
         super().__init__()
+        self.review = None
         self.clock = clock
         self.deadline = None
         self.addWidget(guide)
@@ -26,7 +27,7 @@ class CheckInPractice(QStackedWidget):
             row.addWidget(header)
         self.launch = QPushButton("Practice check-in")
         self.launch.setMinimumHeight(44)
-        self.launch.clicked.connect(self.begin)
+        self.launch.clicked.connect(self.open_practice)
         row.addWidget(self.launch)
         base.layout_box.insertLayout(0, row)
 
@@ -57,9 +58,9 @@ class CheckInPractice(QStackedWidget):
         self.ok.setSizePolicy(policy)
         self.ok.clicked.connect(self.answer)
         self.help = QPushButton("I need help • Open caller guide")
-        self.help.clicked.connect(self.reset)
+        self.help.clicked.connect(self.end_practice)
         self.cancel = QPushButton("End practice")
-        self.cancel.clicked.connect(self.reset)
+        self.cancel.clicked.connect(self.end_practice)
         for button in (self.ok, self.help, self.cancel):
             button.setMinimumHeight(48)
             layout.addWidget(button, 2)
@@ -68,8 +69,27 @@ class CheckInPractice(QStackedWidget):
         self.timer.timeout.connect(self.refresh)
         QApplication.instance().applicationStateChanged.connect(self.app_state)
 
+    def open_practice(self):
+        if self.review and self.review.show_pending():
+            return
+        self.begin()
+
+    def start_check(self):
+        if self.review and not self.review.record("check"):
+            self.reset()
+            return False
+        return True
+
+    def end_practice(self):
+        active = self.review and self.review.active
+        self.reset()
+        if active:
+            self.review.complete()
+
     def begin(self):
         if self.currentIndex() or not self.launch.isVisible():
+            return
+        if not self.start_check():
             return
         self.deadline = self.clock() + 15
         self.ok.show()
@@ -99,8 +119,12 @@ class CheckInPractice(QStackedWidget):
         self.question.setText(title)
         self.note.setText(detail)
         self.ok.hide()
+        if self.review and self.review.active and outcome in ("touch", "voice"):
+            self.review.complete()
 
     def reset(self):
+        if self.review:
+            self.review.leave()
         self.timer.stop()
         self.deadline = None
         self.question.clear()

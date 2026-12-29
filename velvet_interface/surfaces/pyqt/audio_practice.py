@@ -110,7 +110,7 @@ class AudioPractice(SensorPractice):
             elif result == b"ready\nassist":
                 self.passenger()
             elif result == b"ready\nhelp":
-                self.reset()
+                self.end_practice()
             else:
                 self.banner.setText("PRACTICE   •   Unclear reply. Retry or use touch.")
 

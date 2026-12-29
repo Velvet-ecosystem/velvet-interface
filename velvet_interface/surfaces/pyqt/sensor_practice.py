@@ -80,6 +80,8 @@ class SensorPractice(CheckInPractice):
         if sample and sample.rejection():
             self.status.setText("SIMULATION   •   " + sample.rejection())
             return
+        if not self.start_check():
+            return
         self.scenario = sample
         self.deadline = self.clock() + 15
         self.ok.setEnabled(False)

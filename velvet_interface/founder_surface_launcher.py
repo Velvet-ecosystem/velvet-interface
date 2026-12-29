@@ -158,6 +158,8 @@ def build_parser() -> argparse.ArgumentParser:
     links.add_argument("--contact-link", nargs=6,
                         metavar=("REGISTRY", "IP", "PORT", "CERT", "KEY", "DEVICE"),
                         help="dedicated paired phone draft listener for the owner guide")
+    parser.add_argument("--practice-continuity", type=Path,
+                        help="private directory for an interrupted rehearsal notice")
     parser.add_argument("--practice-court", action="store_true",
                         help="show simulated Medic, Sentinel and Charioteer decisions")
     parser.add_argument("--practice-audio", action="store_true",
@@ -371,6 +373,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             print("Paired drafts unavailable. Local contact preview only.", file=sys.stderr)
 
     def widget_provider(widget_id: str):
+        widget = build_widget(widget_id)
+        if args.practice_continuity and widget_id == "temperance_emergency_guide":
+            from velvet_interface.surfaces.pyqt.check_in import CheckInPractice
+
+            if isinstance(widget, CheckInPractice):
+                from velvet_interface.surfaces.pyqt.practice_review import PracticeReview
+
+                widget.review = PracticeReview(widget, args.practice_continuity)
+        return widget
+
+    def build_widget(widget_id: str):
         widget = standard_widget(widget_id)
         if (widget_id == "temperance_emergency_guide" and args.medical_cards
                 and args.width >= 640 and args.height >= 360
@@ -385,7 +398,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             widget = card_type(widget if widget is not None else QtEmergencyGuide(),
                              args.medical_cards, lambda: _env_true("VELVET_OWNER_PRESENT"))
         if (widget_id == "temperance_emergency_guide"
-                and (args.practice_check_in or args.practice_sensors
+                and (args.practice_continuity or args.practice_check_in or args.practice_sensors
                      or args.practice_court or args.practice_phone or args.practice_recovery
                      or args.practice_audio or args.practice_voice_model)
                 and args.width >= 640 and args.height >= 360

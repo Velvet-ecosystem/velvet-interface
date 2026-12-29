@@ -108,3 +108,16 @@ Use `--location-recovery` on an owner or emergency presentation at 640×360 or l
 - Add `--emergency-landmarks POINTS.geojson` for local landmark hints. Use a trusted GeoJSON FeatureCollection with up to 1,024 Point features and a maximum of 256 KiB. Each needs a printable name of up to 24 characters in properties.name and a longitude, latitude pair in degrees. The guide suggests a single point within approximately 100 m only for a fresh fix reporting horizontal accuracy of 20 m or better. Multiple matches remain unnamed. Verify suggestions visually. The extract may be incomplete. The separate `--emergency-roads` option still accepts road lines.
 
 Run `python -m pytest tests/test_location_recovery.py tests/test_emergency_location.py`. On a parked Founder, check the spoken digits and directions against a synthetic pair. Remove the feed, wait for expiry, restore a newer sample, then leave during playback. Verify that the screen clears and audio stops. No location is sent by the readback feature.
+
+## Interrupted practice on Founder
+
+Continuity is optional. For a parked Linux bench, create a dedicated private directory on persistent local storage owned by the Founder account with mode 0700. Add `--practice-continuity DIRECTORY` in owner presentation at 640×360 or larger. This enables manual practice alone or adds interruption review to the selected practice mode. Use `--practice-recovery reply-lost` to rehearse a phone interruption without networking.
+
+Founder writes a single stage marker before opening a check or offering a preview. Its only possible contents are `check` and `phone` followed by a newline. The marker has no timestamp, so it cannot indicate how recently a session ended. It carries no seat, device ID, request ID, coordinates, audio, medical fields, helper permissions or credentials. The directory reserves `temperance-practice-v1` and its `.new` staging file. A directory lock allows one practice panel. Writes use a synced staging file, atomic replacement and directory sync.
+
+- Leaving the room, losing focus or restarting with an open exercise retains a notice. Reopen Emergency and choose **Review interruption**. The caller guide remains accessible. No countdown, preview, voice capture or assistance action is restored.
+- Keep the notice or explicitly clear it. Clearing returns to the guide. Launch a fresh exercise separately. An interrupted preview may already have reached the phone. No reply or delivery is inferred from the marker.
+- A completed OK response, ending practice or explicitly opening the caller guide from a running check clears the marker. Passenger assistance retains it until the exercise is ended. The notice is a rehearsal reminder only.
+- Inaccessible, unsafe or busy storage disables practice on that panel. The caller guide stays usable. A failed marker update prevents a new preview. After correcting the directory or storage issue, restart the panel. An unreadable token in a private marker can be acknowledged without interpreting its contents.
+
+Run `python -m pytest tests/test_practice_continuity.py` with PyQt5. The process-exit tests skip normal application cleanup during a check and a simulated phone request. Validate persistence separately on the intended Founder storage and power setup. Process termination cannot test physical power loss or storage-controller durability.
