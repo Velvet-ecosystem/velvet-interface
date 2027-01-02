@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any, Callable, Mapping, Sequence
 
 from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from velvet_interface.eleanor_bridge import EleanorUnavailable
 from velvet_interface.forge_workspace_bridges import ForgeWorkspaceUnavailable
@@ -63,10 +63,10 @@ class QtForgeWorkspaceWidget(QWidget):
         self.snapshot_provider = snapshot_provider
         self.development_mode = bool(development_mode)
 
-        # The parent image scene owns clicks. This overlay is deliberately ink,
-        # not a second opaque application surface.
+        # Only Engineering has local controls. Unhandled presses propagate
+        # to the parent image scene, which still owns Forge and Emergency.
         self.setAttribute(Qt.WA_TranslucentBackground, True)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents, workspace_id != "engineering_design")
         self.setStyleSheet(
             "QWidget { background: transparent; color: #2d1c11; }"
             "QLabel { background: transparent; color: #2d1c11; }"
@@ -150,6 +150,14 @@ class QtForgeWorkspaceWidget(QWidget):
             + "PRESENTATION AUTHORITY ONLY • PHYSICAL EXECUTION DISABLED"
         )
         content.addWidget(self.footer)
+        self.study = None
+        self.switch = None
+        if workspace_id == "engineering_design":
+            self.switch = QPushButton("Wearables", self)
+            self.switch.setStyleSheet(
+                "background:#792942;color:white;border-radius:8px;font-weight:bold"
+            )
+            self.switch.clicked.connect(self._toggle_study)
         self._position_content_frame()
 
         self.timer = QTimer(self)
@@ -157,6 +165,17 @@ class QtForgeWorkspaceWidget(QWidget):
         self.timer.timeout.connect(self.refresh)
         self.timer.start()
         self.refresh()
+
+    def _toggle_study(self) -> None:
+        if self.study is None:
+            from .wearable_studies import WearableStudies
+            self.study = WearableStudies()
+            self.study.setParent(self)
+            self.study.setGeometry(self.content_frame.geometry())
+        reviewing = not self.content_frame.isHidden()
+        self.content_frame.setVisible(not reviewing)
+        self.study.setVisible(reviewing)
+        self.switch.setText("Return to project" if reviewing else "Wearables")
 
     def _position_content_frame(self) -> None:
         x, y, width, height = _SCROLL_CONTENT_RECT
@@ -167,6 +186,11 @@ class QtForgeWorkspaceWidget(QWidget):
             max(1, int(round(self.height() * height))),
         )
         self.content_frame.raise_()
+        if self.switch is not None:
+            self.switch.setGeometry((self.width() - 180) // 2,
+                                    self.content_frame.geometry().bottom() + 8, 180, 46)
+        if self.study is not None:
+            self.study.setGeometry(self.content_frame.geometry())
 
     def resizeEvent(self, event: Any) -> None:
         super().resizeEvent(event)

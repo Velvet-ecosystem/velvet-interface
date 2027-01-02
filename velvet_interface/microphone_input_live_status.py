@@ -286,4 +286,3 @@ def _message(
             " is" if silence == 1 else "s are",
         )
     return "%d active, %d quiet; quiet is healthy" % (active, quiet)
-

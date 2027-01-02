@@ -27,7 +27,7 @@ This project adheres to a Code of Conduct. By participating, you agree to uphold
 1. Fork the repository
 2. Create a feature branch: `git checkout -b feature/my-feature`
 3. Make changes and add tests
-4. Inspect `.github/workflows/interface-ci.yml` and run the same baseline command: `python -m unittest discover -s tests -v`
+4. Inspect `.github/workflows/interface-ci.yml` and run the same baseline command: `python -m pytest -q -rs tests`
 5. Spot-check new or edited tests for accidental test-framework imports that CI does not install
 6. Commit with clear messages
 7. Push to your fork
@@ -52,17 +52,18 @@ pip install -e .[dev,qt]
 
 ### Running Tests
 
-The repository CI baseline is Python `unittest`, not pytest:
+CI uses pytest to collect both existing unittest cases and standalone tests,
+including the Python 3.8 boot-window parser check. Run from the repository root
+with a sibling checkout of velvet-communications at the revision pinned in
+the workflow. The communications package is needed only for paired rehearsals.
 
 ```bash
-python -m unittest discover -s tests -v
+python -m pip install -e ".[test]" ../velvet-communications
+QT_QPA_PLATFORM=offscreen python -m pytest -q -rs tests
 ```
 
-The Python 3.8 compatibility function in `tests/test_python38_compat.py` is
-registered through unittest's `load_tests` hook, so this command executes it
-alongside the `TestCase` tests without additional test dependencies.
-
-Before opening or merging a PR that changes tests, inspect `.github/workflows/interface-ci.yml` and confirm every new test works with the dependencies CI actually installs. In particular, do not add `pytest` imports to baseline tests unless the test-runner contract, CI dependencies, and contributor documentation are intentionally changed together.
+Review skips and run socket tests on Linux with Unix sockets enabled.
+Use synthetic identities and simulated actions throughout the rehearsal suite.
 
 ### Type Checking
 
@@ -173,8 +174,8 @@ Fixes #67
 
 ### Testing Surfaces
 
-- Use the repository's `unittest` baseline for tests under `tests/`
-- Run `python -m unittest discover -s tests -v`
+- Keep unittest cases and pytest fixtures under `tests/`
+- Run `python -m pytest -q -rs tests`
 - Test all Surface API methods
 - Verify scene rendering
 - Check error handling
