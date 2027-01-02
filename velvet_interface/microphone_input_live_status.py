@@ -50,6 +50,17 @@ def load_microphone_input_live_status(
 ) -> MicrophoneInputLiveStatus:
     try:
         document = json.loads(Path(body_path).read_text(encoding="utf-8"))
+        return project_microphone_input(document, now_monotonic)
+    except FileNotFoundError:
+        message = "Microphone input-health evidence awaiting Runtime snapshot"
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        message = "Microphone input unavailable: %s" % exc
+    return MicrophoneInputLiveStatus(False, "UNAVAILABLE", "unknown", message=message)
+
+
+def project_microphone_input(document, now_monotonic=None, *, wall=None):
+    """Optional dual-clock freshness check for the emergency diagnostics panel."""
+    try:
         _validate_snapshot(document)
         store = BodyStateStore()
         store.apply_many(document["records"])
@@ -95,6 +106,13 @@ def load_microphone_input_live_status(
                 freshness="unknown",
                 message="Microphone input-health evidence awaiting Runtime",
             )
+
+        if wall is not None:
+            if sensor.module_id != "microphone-input-main" or sensor.sensor_type != "microphone_input_health":
+                raise ValueError("unexpected input source")
+            ages = current - sensor.monotonic_time, wall - sensor.observed_at
+            if not all(0 <= age < sensor.stale_after_ms / 1000 for age in ages):
+                return MicrophoneInputLiveStatus(False, "STALE", "stale")
 
         payload = sensor.payload
         freshness = sensor.freshness(current)

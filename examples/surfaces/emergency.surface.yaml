@@ -5,7 +5,7 @@ base_resolution:
 - 1080
 background:
   image: ../assets/emergency.png
-  fit: cover
+  fit: contain
   alt_text: Velvet emergency surface
 press_points:
 - id: return_home
@@ -40,7 +40,11 @@ press_points:
   accessibility_label: Open emergency controls
   z_index: 10
   enabled: true
-widgets: []
+widgets:
+- widget_id: temperance_emergency_guide
+  coordinate_space: normalized
+  rect: [0.0, 0.08, 1.0, 0.92]
+  z_index: 20
 transitions:
   enter: fade
   exit: fade
@@ -48,4 +52,4 @@ metadata:
   surface: Founder UP2
   posture: presentation-only
   physical_control: disabled
-  implementation_status: temporary emergency skin
+  implementation_status: offline caller guide

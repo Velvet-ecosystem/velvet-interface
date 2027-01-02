@@ -21,6 +21,9 @@ dependencies = [
 # Optional dependencies for different surfaces
 [project.optional-dependencies]
 qt = ["PyQt5>=5.15.0"]
+medical = ["cryptography>=42"]
+practice = ["vosk>=0.3.45", "sounddevice>=0.4"]
+test = ["pytest>=7.4,<9", "PyQt5>=5.15", "cryptography>=43"]
 dev = [
     "pytest>=7.0.0",
     "pytest-qt>=4.0.0",

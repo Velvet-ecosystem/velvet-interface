@@ -149,6 +149,45 @@ def build_parser() -> argparse.ArgumentParser:
             )
         ),
     )
+    links = parser.add_mutually_exclusive_group()
+    links.add_argument("--practice-recovery", choices=("offline", "no-pickup", "reply-lost"),
+                       help="simulate a phone failure locally without a paired listener")
+    links.add_argument("--practice-phone", nargs=6,
+                       metavar=("REGISTRY", "IP", "PORT", "CERT", "KEY", "DEVICE"),
+                       help="dedicated paired keypad rehearsal after missed driver checks")
+    links.add_argument("--contact-link", nargs=6,
+                        metavar=("REGISTRY", "IP", "PORT", "CERT", "KEY", "DEVICE"),
+                        help="dedicated paired phone draft listener for the owner guide")
+    parser.add_argument("--practice-continuity", type=Path,
+                        help="private directory for an interrupted rehearsal notice")
+    parser.add_argument("--practice-court", action="store_true",
+                        help="show simulated Medic, Sentinel and Charioteer decisions")
+    parser.add_argument("--practice-audio", action="store_true",
+                        help="enable spoken practice scenarios and passenger assistance")
+    parser.add_argument("--practice-voice-model", type=Path,
+                        help="enable spoken practice with tap-to-reply using a local Vosk model")
+    parser.add_argument("--practice-sensors", action="store_true",
+                        help="include simulated seat and wearable scenarios in owner practice")
+    parser.add_argument("--practice-check-in", action="store_true",
+                        help="enable manual unanswered check-in practice on the owner guide")
+    parser.add_argument("--medical-helper", action="store_true",
+                        help="allow manual one-use helper setup from an unlocked medical card")
+    parser.add_argument("--medical-cards", type=Path,
+                        help="private directory for passphrase-protected owner-assisted cards")
+    parser.add_argument("--emergency-contacts", type=Path,
+                        help="owner-mode local draft aliases file (no sending)")
+    parser.add_argument("--emergency-commissioning", type=Path,
+                        help="enable owner checks with a private directory for bench results")
+    parser.add_argument("--emergency-readiness", action="store_true",
+                        help="show read-only subsystem checks on the owner emergency guide")
+    parser.add_argument("--emergency-location", action="store_true",
+                        help="enable local GPS reveal on owner and emergency caller guides")
+    parser.add_argument("--location-recovery", action="store_true",
+                        help="enable temporary last-known GPS and manual spoken readback")
+    parser.add_argument("--emergency-landmarks", type=Path,
+                        help="optional offline GeoJSON points for location recovery")
+    parser.add_argument("--emergency-roads", type=Path,
+                        help="optional small local GeoJSON road extract for GPS reveal")
     parser.add_argument(
         "--body-snapshot",
         type=Path,
@@ -317,7 +356,96 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     app = QApplication(sys.argv)
 
+    phone_slot = None
+    if (args.practice_phone and args.presentation_mode == "owner"
+            and args.width >= 640 and args.height >= 360 and _env_true("VELVET_OWNER_PRESENT")):
+        try:
+            from velvet_interface.contact_link import start_link
+
+            phone_slot = start_link(args.practice_phone, app, practice=True)
+        except Exception:
+            print("Phone rehearsal unavailable. Local check-ins only.", file=sys.stderr)
+
+    contact_link = None
+    if (args.contact_link and args.emergency_contacts and args.presentation_mode == "owner"
+            and args.width >= 640 and args.height >= 360 and _env_true("VELVET_OWNER_PRESENT")):
+        try:
+            from velvet_interface.contact_link import start_link
+
+            contact_link = start_link(args.contact_link, app)
+        except Exception:
+            print("Paired drafts unavailable. Local contact preview only.", file=sys.stderr)
+
     def widget_provider(widget_id: str):
+        widget = build_widget(widget_id)
+        if args.practice_continuity and widget_id == "temperance_emergency_guide":
+            from velvet_interface.surfaces.pyqt.check_in import CheckInPractice
+
+            if isinstance(widget, CheckInPractice):
+                from velvet_interface.surfaces.pyqt.practice_review import PracticeReview
+
+                widget.review = PracticeReview(widget, args.practice_continuity)
+        if (widget_id == "temperance_emergency_guide"
+                and (args.emergency_readiness or args.emergency_commissioning)
+                and args.presentation_mode == "owner" and args.width >= 640 and args.height >= 360):
+            from velvet_interface.surfaces.pyqt.readiness import ReadinessGuide
+
+            return ReadinessGuide(widget, args)
+        return widget
+
+    def build_widget(widget_id: str):
+        widget = standard_widget(widget_id)
+        if (widget_id == "temperance_emergency_guide" and args.medical_cards
+                and args.width >= 640 and args.height >= 360
+                and args.presentation_mode == "owner" and _env_true("VELVET_OWNER_PRESENT")):
+            from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
+            from velvet_interface.surfaces.pyqt.medical_card import MedicalGuide
+
+            card_type = MedicalGuide
+            if args.medical_helper:
+                from velvet_interface.surfaces.pyqt.helper_guide import HelperGuide
+                card_type = HelperGuide
+            widget = card_type(widget if widget is not None else QtEmergencyGuide(),
+                             args.medical_cards, lambda: _env_true("VELVET_OWNER_PRESENT"))
+        if (widget_id == "temperance_emergency_guide"
+                and (args.practice_continuity or args.practice_check_in or args.practice_sensors
+                     or args.practice_court or args.practice_phone or args.practice_recovery
+                     or args.practice_audio or args.practice_voice_model)
+                and args.width >= 640 and args.height >= 360
+                and args.presentation_mode == "owner"):
+            from velvet_interface.surfaces.pyqt.check_in import CheckInPractice
+            from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
+
+            guide = widget if widget is not None else QtEmergencyGuide()
+            if args.practice_recovery:
+                from velvet_interface.practice_recovery import SimulatedPhone
+                from velvet_interface.surfaces.pyqt.phone_practice import PhonePractice
+
+                slot = (None if args.practice_recovery == "offline"
+                        else SimulatedPhone(args.practice_recovery))
+                return PhonePractice(guide, slot, lambda: True, args.practice_voice_model,
+                                     args.practice_audio)
+            if args.practice_phone:
+                from velvet_interface.surfaces.pyqt.phone_practice import PhonePractice
+
+                return PhonePractice(guide, phone_slot, lambda: _env_true("VELVET_OWNER_PRESENT"),
+                                     args.practice_voice_model, args.practice_audio)
+            if args.practice_court:
+                from velvet_interface.surfaces.pyqt.court_practice import CourtPractice
+
+                return CourtPractice(guide, args.practice_voice_model, args.practice_audio)
+            if args.practice_audio or args.practice_voice_model:
+                from velvet_interface.surfaces.pyqt.audio_practice import AudioPractice
+
+                return AudioPractice(guide, args.practice_voice_model)
+            if args.practice_sensors:
+                from velvet_interface.surfaces.pyqt.sensor_practice import SensorPractice
+
+                return SensorPractice(guide)
+            return CheckInPractice(guide)
+        return widget
+
+    def standard_widget(widget_id: str):
         if widget_id == "founder_body_status":
             return QtFounderBodyStatusWidget(
                 boot_snapshot=args.boot_snapshot,
@@ -328,6 +456,30 @@ def main(argv: Optional[List[str]] = None) -> int:
                 boot_snapshot=args.boot_snapshot,
                 conversation_socket=args.conversation_socket,
             )
+        recovery = None
+        if (widget_id == "temperance_emergency_guide" and args.location_recovery
+                and args.width >= 640 and args.height >= 360
+                and args.presentation_mode in ("owner", "emergency")):
+            from velvet_interface.surfaces.pyqt.recovery_guide import RecoveryGuide
+
+            recovery = RecoveryGuide(args.body_snapshot, args.emergency_roads,
+                                     args.emergency_landmarks)
+        if (widget_id == "temperance_emergency_guide" and args.emergency_contacts
+                and args.width >= 640 and args.height >= 360
+                and args.presentation_mode == "owner" and _env_true("VELVET_OWNER_PRESENT")):
+            from velvet_interface.surfaces.pyqt.contact_draft import ContactGuide
+
+            return ContactGuide(args.emergency_contacts,
+                                args.body_snapshot if args.emergency_location else None,
+                                args.emergency_roads, lambda: _env_true("VELVET_OWNER_PRESENT"),
+                                link=contact_link, guide=recovery)
+        if recovery is not None:
+            return recovery
+        if (widget_id == "temperance_emergency_guide" and args.emergency_location
+                and args.presentation_mode in ("owner", "emergency")):
+            from velvet_interface.surfaces.pyqt.emergency_guide import QtEmergencyGuide
+
+            return QtEmergencyGuide(args.body_snapshot, args.emergency_roads)
         if widget_id == "gnss_status":
             return QtGnssStatusWidget(body_snapshot=args.body_snapshot)
         if widget_id == "vehicle_power_status":

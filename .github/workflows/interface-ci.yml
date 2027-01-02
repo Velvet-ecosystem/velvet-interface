@@ -27,39 +27,22 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install package
+      - name: Check out the paired rehearsal host
+        uses: actions/checkout@v4
+        with:
+          repository: Velvet-ecosystem/velvet-communications
+          ref: b35ec9fa2cb0da7412bdde5436e421428da2c699
+          path: .ci/communications
+          persist-credentials: false
+
+      - name: Install interface test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .
+          python -m pip install -e ".[test]" ./.ci/communications
 
-      - name: Spot-check baseline test framework
+      - name: Run existing unittest cases and Temperance fixtures
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
-          python - <<'PY'
-          import ast
-          import pathlib
-          import sys
-
-          offenders = []
-          for path in pathlib.Path("tests").rglob("*.py"):
-              tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-              for node in ast.walk(tree):
-                  if isinstance(node, ast.Import):
-                      if any(alias.name == "pytest" or alias.name.startswith("pytest.") for alias in node.names):
-                          offenders.append(str(path))
-                          break
-                  if isinstance(node, ast.ImportFrom):
-                      module = node.module or ""
-                      if module == "pytest" or module.startswith("pytest."):
-                          offenders.append(str(path))
-                          break
-
-          if offenders:
-              print("Interface baseline uses unittest; pytest imports found in baseline tests:")
-              for offender in sorted(set(offenders)):
-                  print(" - %s" % offender)
-              print("Either convert the tests to unittest or intentionally update CI/dependencies/docs together.")
-              sys.exit(1)
-          PY
-
-      - name: Run baseline tests
-        run: python -m unittest discover -s tests -v
+          python -c "from PyQt5.QtWidgets import QApplication; from velvet_communications import pairing_host, temperance, contact_offer"
+          python -m pytest -q -rs tests
